@@ -1,0 +1,22 @@
+# Git & IDE
+.git
+.gitignore
+.DS_Store
+
+# Dependencies & build artifacts
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+
+# Local secrets & logs (NEVER include in Docker image)
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+
+# Internal agent docs (not needed in runtime container)
+agents
