@@ -1,0 +1,203 @@
+# Prompt para MVP - Sistema de Pedidos e Delivery FAIT MAIN
+
+---
+
+## CONTEXTO DO PROJETO
+
+Você é um desenvolvedor especializado em criar aplicações web de gestão de pedidos para restaurantes. Você vai criar um MVP (Produto Mínimo Viável) de um sistema web de delivery e gestão de pedidos para o restaurante **FAIT MAIN** (Burgers & Temaki Artesanaux).
+
+---
+
+## ESPECIFICAÇÕES DO MVP
+
+### Nome da Aplicação
+**FAIT MAIN - Gestão de Pedidos e Delivery**
+
+### Restaurante
+- **Nome**: FAIT MAIN
+- **Especialidade**: Burgers & Temaki Artesanaux
+- **Menu Base**:
+  - Lanches (Burgers artesanais)
+  - Temaki
+  - Bebidas
+  - Sobremesas
+
+### Objetivo Principal
+Criar uma aplicação web que permita:
+1. **Clientes**: Fazer pedidos via formulário web ou mobile
+2. **Cozinha**: Visualizar pedidos em tempo real com status
+3. **Caixa**: Gerenciar pagamentos e pedidos prontos para entrega
+
+---
+
+## FUNCIONALIDADES OBRIGATÓRIAS DO MVP
+
+### 1. TELA DE PEDIDOS (Cliente/Website)
+- [ ] Catálogo de produtos categorizados (Lanches, Temaki, Bebidas, Sobremesas)
+- [ ] Adição de itens ao carrinho com quantidades
+- [ ] Resumo do pedido com cálculo automático de total
+- [ ] Formulário de checkout com:
+  - Nome do cliente
+  - Telefone
+  - Endereço (para delivery)
+  - Opção: Entrega ou Retirada
+  - Método de pagamento (Cash, Cartão, Pix)
+  - Observações do pedido
+- [ ] Botão "Confirmar Pedido"
+
+### 2. TELA DA COZINHA
+- [ ] Lista de pedidos pendentes em tempo real
+- [ ] Exibição clara de:
+  - Número do pedido
+  - Itens solicitados
+  - Hora do pedido
+  - Tipo de entrega (Delivery/Retirada)
+  - Observações especiais
+- [ ] Botão "Pedido Pronto" para marcar conclusão
+- [ ] Pedidos prontos aparecem em seção diferente (Pronto para Entrega)
+
+### 3. TELA DO CAIXA
+- [ ] Lista de pedidos pagos e prontos
+- [ ] Exibição de:
+  - Número do pedido
+  - Cliente
+  - Total do pedido
+  - Método de pagamento
+  - Endereço/Local de retirada
+- [ ] Botão "Pedido Entregue" para finalizar
+- [ ] Histórico de pedidos do dia
+
+### 4. FUNCIONALIDADES TÉCNICAS
+- [ ] Sistema de sincronização em tempo real entre telas
+- [ ] Geração de número único para cada pedido
+- [ ] Armazenamento de dados (local storage, sessionStorage ou banco básico)
+- [ ] Responsividade (funciona em desktop, tablet e mobile)
+- [ ] Interface limpa e intuitiva com as cores da marca
+
+---
+
+## REQUISITOS TÉCNICOS
+
+### Stack Recomendado
+- **Frontend**: HTML5, CSS3, JavaScript (ou React/Vue para maior escalabilidade)
+- **Armazenamento**: Local Storage ou IndexedDB (MVP sem backend)
+- **Sincronização**: WebSockets ou Polling (se possível)
+- **Design**: Tema moderno, cores que combinem com a identidade FAIT MAIN
+
+### Estrutura de Dados Mínima
+```
+Pedido {
+  id: número único
+  cliente: string
+  telefone: string
+  endereço: string
+  tipo_entrega: "delivery" | "retirada"
+  itens: [
+    {
+      produto: string
+      quantidade: number
+      preço: number
+      observações: string
+    }
+  ]
+  total: number
+  método_pagamento: "dinheiro" | "cartão" | "pix"
+  status: "pendente" | "preparando" | "pronto" | "entregue"
+  data_hora: timestamp
+  observações_pedido: string
+}
+```
+
+---
+
+## MENU INICIAL (Para Teste)
+
+### Lanches (Burgers)
+- X Bacon - R$ 17,00
+- X Cheddar - R$ 19,00
+- X Frango - R$ 18,00
+- X Duplo - R$ 22,00
+
+### Temaki
+- Temaki de Atum - R$ 20,00
+- Temaki de Salmão - R$ 25,00
+- Temaki Vegetariano - R$ 15,00
+
+### Bebidas
+- Refrigerante 350ml - R$ 5,00
+- Suco Natural - R$ 7,00
+- Água - R$ 2,00
+- Cerveja 600ml - R$ 12,00
+
+### Sobremesas
+- Brownie - R$ 8,00
+- Sorvete - R$ 6,00
+
+---
+
+## CORES E IDENTIDADE VISUAL
+
+Baseado no logo FAIT MAIN:
+- **Primária**: Preto (#000000)
+- **Secundária**: Marrom/Bronze (#8B4513)
+- **Destaque**: Branco/Creme (#F5F5F5)
+- **Accent**: Laranja/Fogo (#FF6B35)
+
+---
+
+## FLUXO DE USO
+
+### Cliente
+1. Acessa a aplicação
+2. Navega pelo menu
+3. Adiciona itens ao carrinho
+4. Confirma compra com dados pessoais
+5. Recebe número do pedido
+
+### Cozinha
+1. Vê novo pedido chegar em tempo real
+2. Visualiza todos os itens
+3. Marca como "Pronto" quando terminado
+4. Pedido move para seção "Prontos para Entrega"
+
+### Caixa
+1. Vê pedidos prontos para entregar
+2. Confirma dados do cliente
+3. Marca como "Entregue"
+4. Gera relatório do dia
+
+---
+
+## CRITÉRIOS DE SUCESSO DO MVP
+
+✅ Aplicação funcional e testável
+✅ Sincronização entre telas (mesmo navegador ou rede local)
+✅ Menu com 4+ categorias e 12+ produtos
+✅ Cálculo correto de totais
+✅ Fluxo completo: Pedido → Cozinha → Caixa → Entregue
+✅ Interface responsiva
+✅ Identidade visual do FAIT MAIN
+
+---
+
+## OBSERVAÇÕES IMPORTANTES
+
+- Este é um MVP. Não precisa de autenticação complexa
+- Dados podem ser armazenados localmente para início
+- Priorize funcionalidade sobre design elaborado
+- Deixe código limpo e comentado para futuras melhorias
+- Adicione validações básicas de entrada
+
+---
+
+## ENTREGA ESPERADA
+
+Código pronto para:
+- [ ] Rodar em navegador (sem instalações complexas)
+- [ ] Ser acessado em 3 URLs diferentes (Cliente, Cozinha, Caixa) ou abas
+- [ ] Funcionar offline com dados persistidos
+- [ ] Ser facilmente customizável (adicionar/remover itens do menu)
+
+---
+
+**Pronto para começar? Gere o código HTML/CSS/JS ou React para este MVP!**

@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  /* Saveur Légère - Conserves Maison Genève Theme */
+  --background: #FAF7F2;
+  --foreground: #221E1B;
+  
+  /* Primary: Verde Oliva / Sálvia */
+  --primary: #4A5D28;
+  --primary-hover: #3E4F21;
+  
+  /* Secondary / Brand accents */
+  --accent-gold: #B88339;
+  --accent-amber: #D89839;
+  --accent-red: #C53020;
+  
+  /* Neutral surfaces */
+  --card-bg: #FFFFFF;
+  --card-border: #E8E1D5;
+  --muted-kraft: #EFE7DA;
+  
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  color-scheme: light;
+}
+
+/* Fix browser autofill styling */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover, 
+textarea:-webkit-autofill:focus,
+textarea:-webkit-autofill:active,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  -webkit-text-fill-color: #221E1B !important;
+  caret-color: #4A5D28 !important;
+  border-color: #E8E1D5 !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #FAF7F2;
+}
+::-webkit-scrollbar-thumb {
+  background: #D8CEC0;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B8AB99;
+}
