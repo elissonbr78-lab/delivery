@@ -1,8 +1,20 @@
+import { redirect } from 'next/navigation';
 import { getCategories } from '@/app/admin/actions';
+import { getCurrentAdminSession } from '@/app/admin/auth';
 import { CategoryForm } from '@/components/admin/category-form';
 import { DeleteCategoryButton } from '@/components/admin/delete-category-button';
 
+export const dynamic = 'force-dynamic';
+
 export default async function CategoriesPage() {
+    const session = await getCurrentAdminSession();
+    if (!session) {
+        redirect('/login');
+    }
+    if (session.role !== 'admin' && session.role !== 'manager') {
+        redirect('/admin');
+    }
+
     const categories = await getCategories();
 
     return (

@@ -1,4 +1,6 @@
+import { redirect } from 'next/navigation';
 import { getFinancialStats } from '@/app/admin/actions';
+import { getCurrentAdminSession } from '@/app/admin/auth';
 import { formatCurrency } from '@/lib/whatsapp';
 import { 
     Banknote, 
@@ -15,6 +17,14 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function FinancePage() {
+    const session = await getCurrentAdminSession();
+    if (!session) {
+        redirect('/login');
+    }
+    if (session.role !== 'admin' && session.role !== 'manager') {
+        redirect('/admin');
+    }
+
     const stats = await getFinancialStats();
 
     const paymentMethods = [

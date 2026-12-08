@@ -37,6 +37,12 @@ function getRawSecretMaterial(): string {
         return `delivery-session-key::${dbFallback}`;
     }
 
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error(
+            '[SECURITY CRITICAL] SESSION_SECRET must be configured in production environment.'
+        );
+    }
+
     return 'delivery-dev-fallback-session-secret-change-in-production';
 }
 

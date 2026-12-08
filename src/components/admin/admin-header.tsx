@@ -22,16 +22,21 @@ import {
 import { logoutAdmin } from '@/app/admin/auth';
 import type { UserRole } from '@/types';
 
-const NAV_ITEMS = [
-    { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/admin/kitchen', label: 'Atelier / Préparation', icon: ChefHat },
-    { href: '/admin/orders', label: 'Commandes', icon: ShoppingCart },
-    { href: '/admin/finance', label: 'Finances & Caisse', icon: Banknote },
-    { href: '/admin/stock', label: 'Gestion des Stocks', icon: Package },
-    { href: '/admin/products', label: 'Conserves & Produits', icon: Sparkles },
-    { href: '/admin/categories', label: 'Catégories', icon: Tags },
-    { href: '/admin/users', label: 'Utilisateurs', icon: Users },
-    { href: '/admin/settings', label: 'Paramètres', icon: Settings },
+const NAV_ITEMS: Array<{
+    href: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    roles: readonly UserRole[];
+}> = [
+    { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'manager', 'staff'] },
+    { href: '/admin/kitchen', label: 'Atelier / Préparation', icon: ChefHat, roles: ['admin', 'manager', 'staff'] },
+    { href: '/admin/orders', label: 'Commandes', icon: ShoppingCart, roles: ['admin', 'manager', 'staff'] },
+    { href: '/admin/finance', label: 'Finances & Caisse', icon: Banknote, roles: ['admin', 'manager'] },
+    { href: '/admin/stock', label: 'Gestion des Stocks', icon: Package, roles: ['admin', 'manager', 'staff'] },
+    { href: '/admin/products', label: 'Conserves & Produits', icon: Sparkles, roles: ['admin', 'manager'] },
+    { href: '/admin/categories', label: 'Catégories', icon: Tags, roles: ['admin', 'manager'] },
+    { href: '/admin/users', label: 'Utilisateurs', icon: Users, roles: ['admin'] },
+    { href: '/admin/settings', label: 'Paramètres', icon: Settings, roles: ['admin'] },
 ];
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -51,6 +56,9 @@ interface AdminNavProps {
 export function AdminNav({ currentUser }: AdminNavProps) {
     const pathname = usePathname();
     const [mobileOpen, setMobileOpen] = useState(false);
+    const visibleNavItems = NAV_ITEMS.filter(
+        (item) => !currentUser || item.roles.includes(currentUser.role)
+    );
 
     return (
         <>
@@ -96,7 +104,7 @@ export function AdminNav({ currentUser }: AdminNavProps) {
                         <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#857B74]">
                             Menu Administration
                         </p>
-                        {NAV_ITEMS.map((item) => {
+                        {visibleNavItems.map((item) => {
                             const Icon = item.icon;
                             const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
 
@@ -172,7 +180,7 @@ export function AdminNav({ currentUser }: AdminNavProps) {
                 </div>
 
                 <nav className="flex-1 px-4 py-6 space-y-1.5">
-                    {NAV_ITEMS.map((item) => {
+                    {visibleNavItems.map((item) => {
                         const Icon = item.icon;
                         const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
 

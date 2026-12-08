@@ -1,7 +1,8 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { checkRateLimit, extractClientIp, resetRateLimit } from '@/lib/rate-limit';
 import {
     SESSION_COOKIE_NAME,
     SESSION_DURATION_SECONDS,
@@ -11,7 +12,10 @@ import {
     revokeSessionByToken,
     verifySessionFromToken,
 } from '@/services/user-service';
-import type { AuthSession } from '@/types';
+import type { AuthSession, UserRole } from '@/types';
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const LOGIN_MAX_ATTEMPTS = 10;
 
 export async function getCurrentAdminSession(): Promise<AuthSession | null> {
     const cookieStore = await cookies();
@@ -33,6 +37,18 @@ export async function requireAdminSession(): Promise<AuthSession> {
     return session;
 }
 
+export async function requireRole(allowedRoles: readonly UserRole[]): Promise<AuthSession> {
+    const session = await requireAdminSession();
+    if (!allowedRoles.includes(session.role)) {
+        throw new Error('Accès refusé : permissions insuffisantes pour cette action.');
+    }
+    return session;
+}
+
+export async function requireManagerOrAdmin(): Promise<AuthSession> {
+    return requireRole(['admin', 'manager']);
+}
+
 export async function requireAdminRole(): Promise<AuthSession> {
     const session = await requireAdminSession();
     if (session.role !== 'admin') {
@@ -42,11 +58,31 @@ export async function requireAdminRole(): Promise<AuthSession> {
 }
 
 export async function loginAdmin(formData: FormData) {
-    const email = String(formData.get('email') || '').trim().toLowerCase();
-    const password = String(formData.get('password') || '');
+    const email = String(formData.get('email') || '').trim().toLowerCase().slice(0, 255);
+    const password = String(formData.get('password') || '').slice(0, 128);
 
     if (!email || !password) {
         return { error: 'Veuillez renseigner votre adresse e-mail et votre mot de passe.' };
+    }
+
+    const reqHeaders = await headers();
+    const clientIp = extractClientIp(reqHeaders);
+    const ipLimitKey = `login:ip:${clientIp}`;
+    const accountLimitKey = `login:acct:${clientIp}:${email}`;
+
+    const ipCheck = checkRateLimit(ipLimitKey, {
+        maxAttempts: LOGIN_MAX_ATTEMPTS * 2,
+        windowMs: LOGIN_WINDOW_MS,
+    });
+    const acctCheck = checkRateLimit(accountLimitKey, {
+        maxAttempts: LOGIN_MAX_ATTEMPTS,
+        windowMs: LOGIN_WINDOW_MS,
+    });
+
+    if (!ipCheck.allowed || !acctCheck.allowed) {
+        return {
+            error: 'Trop de tentatives de connexion. Veuillez patienter quelques minutes avant de réessayer.',
+        };
     }
 
     try {
@@ -54,6 +90,8 @@ export async function loginAdmin(formData: FormData) {
         if ('error' in result) {
             return { error: result.error };
         }
+
+        resetRateLimit(accountLimitKey);
 
         const cookieStore = await cookies();
         cookieStore.set(SESSION_COOKIE_NAME, result.token, {

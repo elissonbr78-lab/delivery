@@ -63,6 +63,10 @@ export default function KitchenKDSPage() {
         try {
             if (!silent) setIsRefreshing(true);
             const res = await fetch('/api/orders/polling', { cache: 'no-store' });
+            if (res.status === 401) {
+                window.location.href = '/login';
+                return;
+            }
             if (!res.ok) throw new Error('Erreur de chargement');
             const data = await res.json();
             

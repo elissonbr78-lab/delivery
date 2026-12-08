@@ -3,7 +3,11 @@
 import { db } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { requireAdminSession } from '@/app/admin/auth';
+import {
+    requireAdminRole,
+    requireAdminSession,
+    requireManagerOrAdmin,
+} from '@/app/admin/auth';
 import {
     adjustProductStock,
     cancelOrderAndRestoreStock,
@@ -20,7 +24,7 @@ function parseNonNegativeInt(raw: FormDataEntryValue | null, fallback: number): 
 }
 
 export async function createProduct(formData: FormData) {
-    const session = await requireAdminSession();
+    const session = await requireManagerOrAdmin();
 
     const name = String(formData.get('name') || '').trim();
     const description = String(formData.get('description') || '').trim();
@@ -93,7 +97,7 @@ export async function createProduct(formData: FormData) {
 }
 
 export async function updateProduct(id: string, formData: FormData) {
-    const session = await requireAdminSession();
+    const session = await requireManagerOrAdmin();
 
     const name = String(formData.get('name') || '').trim();
     const description = String(formData.get('description') || '').trim();
@@ -184,11 +188,11 @@ export async function updateProduct(id: string, formData: FormData) {
 }
 
 export async function deleteProduct(id: string) {
-    await requireAdminSession();
+    const session = await requireManagerOrAdmin();
 
     await db.query(
         'DELETE FROM products WHERE id = $1 AND organization_id = $2',
-        [id, ORGANIZATION_ID]
+        [id, session.organizationId]
     );
 
     revalidatePath('/');
@@ -263,7 +267,7 @@ export async function updateProductStockSettingsAction(input: {
 }
 
 export async function createCategory(formData: FormData) {
-    await requireAdminSession();
+    const session = await requireManagerOrAdmin();
 
     const rawFormData = {
         name: formData.get('name') as string,
@@ -282,7 +286,7 @@ export async function createCategory(formData: FormData) {
             INSERT INTO categories (id, organization_id, name, icon)
             VALUES ($1, $2, $3, $4)
             `,
-            [id, ORGANIZATION_ID, rawFormData.name, rawFormData.icon]
+            [id, session.organizationId, rawFormData.name, rawFormData.icon]
         );
 
         revalidatePath('/admin/categories');
@@ -296,11 +300,11 @@ export async function createCategory(formData: FormData) {
 }
 
 export async function deleteCategory(id: string) {
-    await requireAdminSession();
+    const session = await requireManagerOrAdmin();
 
     const check = await db.query(
         'SELECT COUNT(*) FROM products WHERE category = $1 AND organization_id = $2',
-        [id, ORGANIZATION_ID]
+        [id, session.organizationId]
     );
     if (Number(check.rows[0].count) > 0) {
         throw new Error('Cannot delete category with associated products.');
@@ -309,7 +313,7 @@ export async function deleteCategory(id: string) {
     try {
         await db.query(
             'DELETE FROM categories WHERE id = $1 AND organization_id = $2',
-            [id, ORGANIZATION_ID]
+            [id, session.organizationId]
         );
         revalidatePath('/admin/categories');
         revalidatePath('/');
@@ -333,13 +337,13 @@ export async function getCategories() {
 }
 
 export async function updateSettings(formData: FormData) {
-    await requireAdminSession();
+    const session = await requireAdminRole();
 
-    const whatsapp = formData.get('whatsapp') as string;
-    const name = formData.get('name') as string;
+    const whatsapp = String(formData.get('whatsapp') || '').trim().slice(0, 40);
+    const name = String(formData.get('name') || '').trim().slice(0, 120);
     const twint_enabled = formData.get('twint_enabled') === 'on';
-    const twint_phone = formData.get('twint_phone') as string;
-    const twint_qr_url = formData.get('twint_qr_url') as string;
+    const twint_phone = String(formData.get('twint_phone') || '').trim().slice(0, 40);
+    const twint_qr_url = String(formData.get('twint_qr_url') || '').trim().slice(0, 500);
     const card_enabled = formData.get('card_enabled') === 'on';
     const cash_enabled = formData.get('cash_enabled') === 'on';
 
@@ -356,7 +360,16 @@ export async function updateSettings(formData: FormData) {
                 cash_enabled = $7
             WHERE id = $8
             `,
-            [whatsapp, name, twint_enabled, twint_phone, twint_qr_url, card_enabled, cash_enabled, ORGANIZATION_ID]
+            [
+                whatsapp,
+                name,
+                twint_enabled,
+                twint_phone,
+                twint_qr_url,
+                card_enabled,
+                cash_enabled,
+                session.organizationId,
+            ]
         );
 
         revalidatePath('/admin/settings');
@@ -385,34 +398,21 @@ export async function getSettings() {
     }
 }
 
-export async function createOrder(items: any[], total: number, customerDetails?: any) {
-    try {
-        const orderData = {
-            items,
-            customer: customerDetails || null,
-        };
-        const result = await db.query(
-            `
-            INSERT INTO orders (organization_id, items, total, status)
-            VALUES ($1, $2, $3, 'pending')
-            RETURNING id
-            `,
-            [ORGANIZATION_ID, JSON.stringify(orderData), total]
-        );
-
-        revalidatePath('/admin/orders');
-        revalidatePath('/admin/kitchen');
-        revalidatePath('/admin/finance');
-        revalidatePath('/admin');
-        return { success: true, id: result.rows[0]?.id };
-    } catch (error) {
-        console.error('Create Order Error:', error);
-        return { success: false };
-    }
-}
+const ALLOWED_ORDER_STATUSES = new Set([
+    'pending',
+    'confirmed',
+    'preparing',
+    'ready',
+    'completed',
+    'cancelled',
+]);
 
 export async function updateOrderStatus(id: string, status: string) {
-    await requireAdminSession();
+    const session = await requireAdminSession();
+
+    if (!ALLOWED_ORDER_STATUSES.has(status)) {
+        throw new Error('Statut de commande invalide.');
+    }
 
     if (status === 'cancelled') {
         return cancelOrder(id);
@@ -425,7 +425,7 @@ export async function updateOrderStatus(id: string, status: string) {
             SET status = $1, updated_at = CURRENT_TIMESTAMP
             WHERE id = $2 AND organization_id = $3
             `,
-            [status, id, ORGANIZATION_ID]
+            [status, id, session.organizationId]
         );
 
         revalidatePath('/admin/orders');
@@ -444,7 +444,7 @@ export async function cancelOrder(id: string, reason?: string) {
 
     try {
         const result = await cancelOrderAndRestoreStock({
-            organizationId: ORGANIZATION_ID,
+            organizationId: session.organizationId,
             orderId: id,
             reason,
             performedBy: session.email,
@@ -467,14 +467,18 @@ export async function cancelOrder(id: string, reason?: string) {
 }
 
 export async function getOrders() {
+    const session = await requireAdminSession();
+
     try {
         const result = await db.query(
             `
-            SELECT * FROM orders
+            SELECT id, total, status, items, stock_deducted, stock_restored, created_at, updated_at
+            FROM orders
             WHERE organization_id = $1
             ORDER BY created_at DESC
+            LIMIT 250
             `,
-            [ORGANIZATION_ID]
+            [session.organizationId]
         );
         return result.rows;
     } catch (error) {
@@ -484,6 +488,8 @@ export async function getOrders() {
 }
 
 export async function getFinancialStats() {
+    const session = await requireManagerOrAdmin();
+
     try {
         const ordersResult = await db.query(
             `
@@ -492,7 +498,7 @@ export async function getFinancialStats() {
             WHERE organization_id = $1
             ORDER BY created_at DESC
             `,
-            [ORGANIZATION_ID]
+            [session.organizationId]
         );
 
         const orders = ordersResult.rows;

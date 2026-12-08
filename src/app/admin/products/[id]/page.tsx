@@ -1,7 +1,10 @@
 import { db } from '@/lib/db';
 import { ProductForm } from '@/components/admin/product-form';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getCategories } from '@/app/admin/actions';
+import { getCurrentAdminSession } from '@/app/admin/auth';
+
+export const dynamic = 'force-dynamic';
 
 interface EditProductPageProps {
     params: Promise<{
@@ -9,18 +12,26 @@ interface EditProductPageProps {
     }>;
 }
 
-async function getProduct(id: string) {
+async function getProduct(id: string, organizationId: string) {
     const result = await db.query(
         'SELECT * FROM products WHERE id = $1 AND organization_id = $2',
-        [id, '00000000-0000-0000-0000-000000000000']
+        [id, organizationId]
     );
     return result.rows[0];
 }
 
 export default async function EditProductPage({ params }: EditProductPageProps) {
+    const session = await getCurrentAdminSession();
+    if (!session) {
+        redirect('/login');
+    }
+    if (session.role !== 'admin' && session.role !== 'manager') {
+        redirect('/admin');
+    }
+
     const { id } = await params;
     const [product, categories] = await Promise.all([
-        getProduct(id),
+        getProduct(id, session.organizationId),
         getCategories()
     ]);
 

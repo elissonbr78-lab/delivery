@@ -1,4 +1,6 @@
+import { redirect } from 'next/navigation';
 import { getOrders } from '../actions';
+import { getCurrentAdminSession } from '../auth';
 import { formatCurrency } from '@/lib/whatsapp';
 import Link from 'next/link';
 import { ChefHat } from 'lucide-react';
@@ -7,6 +9,11 @@ import { CancelOrderButton } from '@/components/admin/cancel-order-button';
 export const dynamic = 'force-dynamic';
 
 export default async function OrdersPage() {
+    const session = await getCurrentAdminSession();
+    if (!session) {
+        redirect('/login');
+    }
+
     const orders = await getOrders();
 
     return (

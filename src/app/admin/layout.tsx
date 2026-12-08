@@ -1,5 +1,8 @@
+import { redirect } from 'next/navigation';
 import { AdminNav } from '@/components/admin/admin-header';
 import { getCurrentAdminSession } from '@/app/admin/auth';
+
+export const dynamic = 'force-dynamic';
 
 export default async function AdminLayout({
     children,
@@ -7,20 +10,19 @@ export default async function AdminLayout({
     children: React.ReactNode;
 }) {
     const session = await getCurrentAdminSession();
+    if (!session) {
+        redirect('/login');
+    }
 
     return (
         <div className="min-h-screen bg-[#FAF7F2] text-[#221E1B] flex flex-col md:flex-row">
             {/* Responsive Navigation (Sidebar on desktop, Topbar + Drawer on mobile/tablet) */}
             <AdminNav
-                currentUser={
-                    session
-                        ? {
-                              name: session.name,
-                              email: session.email,
-                              role: session.role,
-                          }
-                        : null
-                }
+                currentUser={{
+                    name: session.name,
+                    email: session.email,
+                    role: session.role,
+                }}
             />
 
             {/* Main Content Area */}

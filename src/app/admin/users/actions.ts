@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdminRole, requireAdminSession } from '@/app/admin/auth';
+import { requireAdminRole } from '@/app/admin/auth';
 import {
     createUser,
     deleteUser,
@@ -24,7 +24,7 @@ function formatActionError(error: unknown, fallback: string): string {
 }
 
 export async function getAdminUsers(): Promise<AdminUser[]> {
-    const session = await requireAdminSession();
+    const session = await requireAdminRole();
     return listUsers(session.organizationId);
 }
 

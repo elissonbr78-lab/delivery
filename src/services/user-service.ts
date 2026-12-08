@@ -202,9 +202,18 @@ export async function ensureAuthInitialized(
                         const defaultEmail = normalizeEmail(
                             process.env.DEFAULT_ADMIN_EMAIL || 'admin@faitmain.com'
                         );
-                        const defaultPassword = (
-                            process.env.DEFAULT_ADMIN_PASSWORD || 'admin123'
-                        ).trim();
+                        const configuredPassword = process.env.DEFAULT_ADMIN_PASSWORD?.trim();
+                        if (process.env.NODE_ENV === 'production') {
+                            const pwdError = configuredPassword
+                                ? validatePasswordStrength(configuredPassword)
+                                : 'Mot de passe requis.';
+                            if (!configuredPassword || pwdError) {
+                                throw new Error(
+                                    '[SECURITY] DEFAULT_ADMIN_PASSWORD (min 8 chars, letters + digits) must be set in production to bootstrap the first admin user.'
+                                );
+                            }
+                        }
+                        const defaultPassword = configuredPassword || 'admin123';
                         const passwordHash = hashPassword(defaultPassword);
 
                         await client.query(

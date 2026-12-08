@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
-import { isAdminAuthenticated } from '@/app/admin/auth';
+import { getCurrentAdminSession } from '@/app/admin/auth';
 import {
     adjustProductStock,
     DEFAULT_ORGANIZATION_ID,
@@ -62,8 +62,8 @@ export async function GET() {
  */
 export async function POST(req: NextRequest) {
     try {
-        const authenticated = await isAdminAuthenticated();
-        if (!authenticated) {
+        const session = await getCurrentAdminSession();
+        if (!session) {
             return NextResponse.json(
                 { success: false, error: 'Non autorisé.' },
                 { status: 401 }
@@ -80,12 +80,12 @@ export async function POST(req: NextRequest) {
         }
 
         const result = await adjustProductStock({
-            organizationId: DEFAULT_ORGANIZATION_ID,
+            organizationId: session.organizationId,
             productId: String(body?.productId || ''),
             mode,
             quantity: Number(body?.quantity),
-            reason: body?.reason ? String(body.reason) : undefined,
-            performedBy: 'admin_api',
+            reason: body?.reason ? String(body.reason).slice(0, 300) : undefined,
+            performedBy: session.email,
         });
 
         revalidatePath('/');

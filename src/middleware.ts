@@ -8,13 +8,19 @@ export async function middleware(request: NextRequest) {
     const isAuthenticated = validPayload !== null;
     const { pathname } = request.nextUrl;
 
+    // Canonicalize /admin/login -> /login so AdminLayout always enforces authentication
+    if (pathname === '/admin/login') {
+        const target = isAuthenticated ? '/admin' : '/login';
+        return NextResponse.redirect(new URL(target, request.url));
+    }
+
     // If already validly logged in and visiting login, go directly to /admin
-    if ((pathname === '/login' || pathname === '/admin/login') && isAuthenticated) {
+    if (pathname === '/login' && isAuthenticated) {
         return NextResponse.redirect(new URL('/admin', request.url));
     }
 
-    // Protect all /admin routes except /admin/login
-    if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
+    // Protect all /admin routes
+    if (pathname.startsWith('/admin')) {
         if (!isAuthenticated) {
             const response = NextResponse.redirect(new URL('/login', request.url));
             if (rawToken) {

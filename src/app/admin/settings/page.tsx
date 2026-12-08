@@ -13,6 +13,9 @@ export default async function SettingsPage() {
     if (!session) {
         redirect('/login');
     }
+    if (session.role !== 'admin') {
+        redirect('/admin');
+    }
 
     const [settings, users] = await Promise.all([getSettings(), getAdminUsers()]);
     const activeCount = users.filter((u) => u.active).length;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { checkRateLimit, extractClientIp } from '@/lib/rate-limit';
 import {
     createOrderWithStockDeduction,
     DEFAULT_ORGANIZATION_ID,
@@ -9,8 +10,31 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+const ORDER_RATE_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const ORDER_RATE_MAX = 15;
+const MAX_CART_ITEMS = 50;
+const ALLOWED_PAYMENT_METHODS = new Set(['TWINT', 'Carte', 'Carte Bancaire', 'Espèces', 'Cash']);
+
 export async function POST(req: NextRequest) {
     try {
+        const clientIp = extractClientIp(req.headers);
+        const rateCheck = checkRateLimit(`orders:post:${clientIp}`, {
+            maxAttempts: ORDER_RATE_MAX,
+            windowMs: ORDER_RATE_WINDOW_MS,
+        });
+        if (!rateCheck.allowed) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Trop de commandes envoyées en peu de temps. Veuillez patienter quelques minutes.',
+                },
+                {
+                    status: 429,
+                    headers: { 'Retry-After': String(rateCheck.retryAfterSeconds) },
+                }
+            );
+        }
+
         const body = await req.json();
 
         const rawItems = Array.isArray(body?.items) ? body.items : [];
@@ -20,18 +44,27 @@ export async function POST(req: NextRequest) {
                 { status: 400 }
             );
         }
+        if (rawItems.length > MAX_CART_ITEMS) {
+            return NextResponse.json(
+                { success: false, error: 'Trop d’articles différents dans la commande.' },
+                { status: 400 }
+            );
+        }
 
-        const customerName = String(body?.customer_name || '').trim();
-        const customerPhone = String(body?.customer_phone || '').trim();
+        const customerName = String(body?.customer_name || '').trim().slice(0, 120);
+        const customerPhone = String(body?.customer_phone || '').trim().slice(0, 40);
         const deliveryType = body?.delivery_type === 'pickup' ? 'pickup' : 'delivery';
         const deliveryAddress =
             deliveryType === 'delivery'
-                ? String(body?.delivery_address || '').trim()
+                ? String(body?.delivery_address || '').trim().slice(0, 300)
                 : 'Retrait en boutique (À emporter)';
-        const paymentMethod = String(body?.payment_method || 'TWINT').trim();
-        const notes = String(body?.notes || '').trim();
+        const rawPaymentMethod = String(body?.payment_method || 'TWINT').trim().slice(0, 40);
+        const paymentMethod = ALLOWED_PAYMENT_METHODS.has(rawPaymentMethod)
+            ? rawPaymentMethod
+            : 'TWINT';
+        const notes = String(body?.notes || '').trim().slice(0, 500);
 
-        if (!customerName || !customerPhone) {
+        if (customerName.length < 2 || customerPhone.length < 6) {
             return NextResponse.json(
                 { success: false, error: 'Nom et téléphone du client sont obligatoires.' },
                 { status: 400 }

@@ -1,13 +1,13 @@
 import { db } from '@/lib/db';
 import { Sparkles, ShoppingCart, TrendingUp, ChefHat, Banknote, ArrowRight, Package, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { formatCurrency } from '@/lib/whatsapp';
-import { DEFAULT_ORGANIZATION_ID } from '@/services/stock-service';
+import { getCurrentAdminSession } from '@/app/admin/auth';
 
 export const dynamic = 'force-dynamic';
 
-async function getStats() {
-    const orgId = DEFAULT_ORGANIZATION_ID;
+async function getStats(orgId: string) {
 
     const [
         productsCount,
@@ -51,7 +51,12 @@ async function getStats() {
 }
 
 export default async function AdminPage() {
-    const stats = await getStats();
+    const session = await getCurrentAdminSession();
+    if (!session) {
+        redirect('/login');
+    }
+    const canViewFinance = session.role === 'admin' || session.role === 'manager';
+    const stats = await getStats(session.organizationId);
     const hasStockIssues = stats.outOfStock > 0 || stats.lowStock > 0;
 
     return (
@@ -135,28 +140,30 @@ export default async function AdminPage() {
                     <ArrowRight className="w-5 h-5 text-[#4A5D28] group-hover:translate-x-1 transition-transform flex-shrink-0" />
                 </Link>
 
-                <Link
-                    href="/admin/finance"
-                    className="flex items-center justify-between p-5 rounded-2xl bg-white border border-[#B88339]/30 hover:border-[#B88339] shadow-xs hover:shadow-md transition-all group"
-                >
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-2xl bg-[#B88339]/10 text-[#B88339] border border-[#B88339]/20 group-hover:scale-105 transition-transform">
-                            <Banknote className="w-6 h-6" />
+                {canViewFinance && (
+                    <Link
+                        href="/admin/finance"
+                        className="flex items-center justify-between p-5 rounded-2xl bg-white border border-[#B88339]/30 hover:border-[#B88339] shadow-xs hover:shadow-md transition-all group"
+                    >
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 rounded-2xl bg-[#B88339]/10 text-[#B88339] border border-[#B88339]/20 group-hover:scale-105 transition-transform">
+                                <Banknote className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <span className="text-xs font-bold uppercase tracking-wider text-[#B88339]">
+                                    Trésorerie & Finances
+                                </span>
+                                <h3 className="text-lg font-bold text-[#221E1B] group-hover:text-[#B88339] transition-colors">
+                                    {formatCurrency(stats.revenue)}
+                                </h3>
+                                <p className="text-xs text-[#6F665E]">
+                                    Encaissements TWINT, Carte et Espèces
+                                </p>
+                            </div>
                         </div>
-                        <div>
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#B88339]">
-                                Trésorerie & Finances
-                            </span>
-                            <h3 className="text-lg font-bold text-[#221E1B] group-hover:text-[#B88339] transition-colors">
-                                {formatCurrency(stats.revenue)}
-                            </h3>
-                            <p className="text-xs text-[#6F665E]">
-                                Encaissements TWINT, Carte et Espèces
-                            </p>
-                        </div>
-                    </div>
-                    <ArrowRight className="w-5 h-5 text-[#B88339] group-hover:translate-x-1 transition-transform flex-shrink-0" />
-                </Link>
+                        <ArrowRight className="w-5 h-5 text-[#B88339] group-hover:translate-x-1 transition-transform flex-shrink-0" />
+                    </Link>
+                )}
             </div>
 
             {/* Standard Metrics */}
@@ -198,22 +205,24 @@ export default async function AdminPage() {
                 </div>
 
                 {/* Revenue Card */}
-                <div className="bg-white p-6 rounded-2xl border border-[#E8E1D5] shadow-xs">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-semibold uppercase tracking-wider text-[#857B74]">Chiffre d&apos;Affaires (CHF)</p>
-                            <h3 className="text-3xl font-extrabold text-[#4A5D28] mt-1.5">{formatCurrency(stats.revenue)}</h3>
+                {canViewFinance && (
+                    <div className="bg-white p-6 rounded-2xl border border-[#E8E1D5] shadow-xs">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-xs font-semibold uppercase tracking-wider text-[#857B74]">Chiffre d&apos;Affaires (CHF)</p>
+                                <h3 className="text-3xl font-extrabold text-[#4A5D28] mt-1.5">{formatCurrency(stats.revenue)}</h3>
+                            </div>
+                            <div className="w-12 h-12 rounded-2xl bg-[#4A5D28]/10 border border-[#4A5D28]/20 flex items-center justify-center text-[#4A5D28]">
+                                <TrendingUp className="w-6 h-6" />
+                            </div>
                         </div>
-                        <div className="w-12 h-12 rounded-2xl bg-[#4A5D28]/10 border border-[#4A5D28]/20 flex items-center justify-center text-[#4A5D28]">
-                            <TrendingUp className="w-6 h-6" />
+                        <div className="mt-4 pt-3 border-t border-[#E8E1D5]">
+                            <Link href="/admin/finance" className="text-xs font-semibold uppercase tracking-wider text-[#4A5D28] hover:underline transition-colors">
+                                Rapport financier détaillé &rarr;
+                            </Link>
                         </div>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-[#E8E1D5]">
-                        <Link href="/admin/finance" className="text-xs font-semibold uppercase tracking-wider text-[#4A5D28] hover:underline transition-colors">
-                            Rapport financier détaillé &rarr;
-                        </Link>
-                    </div>
-                </div>
+                )}
             </div>
         </div>
     );

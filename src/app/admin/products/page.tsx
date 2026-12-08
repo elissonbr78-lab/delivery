@@ -1,28 +1,37 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { db } from '@/lib/db';
 import { Plus, Pencil, Search, Package } from 'lucide-react';
 import Image from 'next/image';
 import { DeleteProductButton } from '@/components/admin/delete-product-button';
+import { getCurrentAdminSession } from '@/app/admin/auth';
 import { formatCurrency } from '@/lib/whatsapp';
 import { formatStockBadgeText, getStockStatus } from '@/lib/stock';
-import { DEFAULT_ORGANIZATION_ID } from '@/services/stock-service';
 
 export const dynamic = 'force-dynamic';
 
-async function getProducts() {
+async function getProducts(organizationId: string) {
     const result = await db.query(
         `
         SELECT * FROM products
         WHERE organization_id = $1
         ORDER BY active DESC, category ASC, name ASC
         `,
-        [DEFAULT_ORGANIZATION_ID]
+        [organizationId]
     );
     return result.rows;
 }
 
 export default async function ProductsPage() {
-    const products = await getProducts();
+    const session = await getCurrentAdminSession();
+    if (!session) {
+        redirect('/login');
+    }
+    if (session.role !== 'admin' && session.role !== 'manager') {
+        redirect('/admin');
+    }
+
+    const products = await getProducts(session.organizationId);
 
     return (
         <div className="space-y-6">

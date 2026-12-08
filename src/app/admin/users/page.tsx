@@ -10,6 +10,9 @@ export default async function UsersPage() {
     if (!session) {
         redirect('/login');
     }
+    if (session.role !== 'admin') {
+        redirect('/admin');
+    }
 
     const users = await getAdminUsers();
 
