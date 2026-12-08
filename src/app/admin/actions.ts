@@ -20,7 +20,7 @@ function parseNonNegativeInt(raw: FormDataEntryValue | null, fallback: number): 
 }
 
 export async function createProduct(formData: FormData) {
-    await requireAdminSession();
+    const session = await requireAdminSession();
 
     const name = String(formData.get('name') || '').trim();
     const description = String(formData.get('description') || '').trim();
@@ -71,9 +71,9 @@ export async function createProduct(formData: FormData) {
                     quantity_delta, quantity_before, quantity_after,
                     reason, performed_by
                 )
-                VALUES ($1, $2, 'initial', $3, 0, $3, 'Stock initial à la création du produit', 'admin')
+                VALUES ($1, $2, 'initial', $3, 0, $3, 'Stock initial à la création du produit', $4)
                 `,
-                [ORGANIZATION_ID, productId, stock_quantity]
+                [ORGANIZATION_ID, productId, stock_quantity, session.email]
             );
         }
 
@@ -93,7 +93,7 @@ export async function createProduct(formData: FormData) {
 }
 
 export async function updateProduct(id: string, formData: FormData) {
-    await requireAdminSession();
+    const session = await requireAdminSession();
 
     const name = String(formData.get('name') || '').trim();
     const description = String(formData.get('description') || '').trim();
@@ -162,9 +162,9 @@ export async function updateProduct(id: string, formData: FormData) {
                     quantity_delta, quantity_before, quantity_after,
                     reason, performed_by
                 )
-                VALUES ($1, $2, 'adjustment', $3, $4, $5, 'Modification depuis la fiche produit', 'admin')
+                VALUES ($1, $2, 'adjustment', $3, $4, $5, 'Modification depuis la fiche produit', $6)
                 `,
-                [ORGANIZATION_ID, id, delta, previousStock, stock_quantity]
+                [ORGANIZATION_ID, id, delta, previousStock, stock_quantity, session.email]
             );
         }
 
@@ -203,7 +203,7 @@ export async function adjustStockAction(input: {
     quantity: number;
     reason?: string;
 }) {
-    await requireAdminSession();
+    const session = await requireAdminSession();
 
     try {
         const result = await adjustProductStock({
@@ -212,7 +212,7 @@ export async function adjustStockAction(input: {
             mode: input.mode,
             quantity: input.quantity,
             reason: input.reason,
-            performedBy: 'admin',
+            performedBy: session.email,
         });
 
         revalidatePath('/');
@@ -440,14 +440,14 @@ export async function updateOrderStatus(id: string, status: string) {
 }
 
 export async function cancelOrder(id: string, reason?: string) {
-    await requireAdminSession();
+    const session = await requireAdminSession();
 
     try {
         const result = await cancelOrderAndRestoreStock({
             organizationId: ORGANIZATION_ID,
             orderId: id,
             reason,
-            performedBy: 'admin',
+            performedBy: session.email,
         });
 
         revalidatePath('/');

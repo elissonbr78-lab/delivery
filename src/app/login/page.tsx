@@ -2,13 +2,11 @@
 
 import { loginAdmin } from '@/app/admin/auth';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Loader2, Mail, Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
 export default function LoginPage() {
-    const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -32,7 +30,7 @@ export default function LoginPage() {
                 setError(result.error);
                 setLoading(false);
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Erreur login:', err);
             setError('Une erreur est survenue lors de la connexion.');
             setLoading(false);
@@ -57,7 +55,7 @@ export default function LoginPage() {
                         />
                     </div>
                     <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider text-[#4A5D28] uppercase bg-[#4A5D28]/10 border border-[#4A5D28]/20 rounded-full">
-                        Panneau d'administration
+                        Panneau d&apos;administration
                     </span>
                     <h1 className="text-2xl font-extrabold text-[#221E1B] tracking-tight font-serif">
                         Espace Gestionnaire
@@ -77,14 +75,14 @@ export default function LoginPage() {
                         <div className="relative">
                             <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#857B74]" />
                             <input
-                                type="text"
+                                type="email"
                                 id="email"
                                 name="email"
                                 required
                                 autoFocus
-                                defaultValue="admin@faitmain.com"
+                                autoComplete="email"
                                 className="w-full pl-10 pr-4 py-2.5 text-sm bg-[#FAF7F2] border border-[#E8E1D5] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4A5D28]/30 focus:border-[#4A5D28] transition-all text-[#221E1B] placeholder:text-[#A89E96]"
-                                placeholder="admin@faitmain.com"
+                                placeholder="votre@email.ch"
                             />
                         </div>
                     </div>
@@ -101,7 +99,7 @@ export default function LoginPage() {
                                 id="password"
                                 name="password"
                                 required
-                                defaultValue="admin123"
+                                autoComplete="current-password"
                                 className="w-full pl-10 pr-10 py-2.5 text-sm bg-[#FAF7F2] border border-[#E8E1D5] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4A5D28]/30 focus:border-[#4A5D28] transition-all text-[#221E1B] placeholder:text-[#A89E96]"
                                 placeholder="••••••••"
                             />
@@ -144,17 +142,10 @@ export default function LoginPage() {
                     </button>
                 </form>
 
-                {/* Identifiants de test */}
-                <div className="p-3.5 bg-[#FAF7F2] border border-[#E8E1D5] rounded-2xl text-xs text-[#6F665E] space-y-1">
-                    <p className="font-semibold text-[#4A5D28] flex items-center gap-1.5">
-                        <span>🔑</span> Identifiants de connexion :
-                    </p>
-                    <p className="text-[#6F665E]">
-                        E-mail : <strong className="text-[#221E1B] font-mono">admin@faitmain.com</strong>
-                    </p>
-                    <p className="text-[#6F665E]">
-                        Mot de passe : <strong className="text-[#221E1B] font-mono">admin123</strong>
-                    </p>
+                {/* Note sécurité */}
+                <div className="p-3.5 bg-[#FAF7F2] border border-[#E8E1D5] rounded-2xl text-xs text-[#6F665E] text-center">
+                    Accès réservé aux utilisateurs autorisés. Contactez un administrateur pour
+                    obtenir ou réinitialiser vos identifiants.
                 </div>
 
                 {/* Lien Retour */}

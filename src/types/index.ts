@@ -76,3 +76,26 @@ export interface Category {
     icon: string;
     organization_id?: string;
 }
+
+export type UserRole = 'admin' | 'manager' | 'staff';
+
+export interface AdminUser {
+    id: string;
+    organization_id: string;
+    name: string;
+    email: string;
+    role: UserRole;
+    active: boolean;
+    last_login_at: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface AuthSession {
+    sessionId: string;
+    userId: string;
+    organizationId: string;
+    name: string;
+    email: string;
+    role: UserRole;
+}

@@ -1,51 +1,82 @@
 'use server';
 
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import {
+    SESSION_COOKIE_NAME,
+    SESSION_DURATION_SECONDS,
+} from '@/lib/session-token';
+import {
+    authenticateUser,
+    revokeSessionByToken,
+    verifySessionFromToken,
+} from '@/services/user-service';
+import type { AuthSession } from '@/types';
 
-export async function isAdminAuthenticated(): Promise<boolean> {
+export async function getCurrentAdminSession(): Promise<AuthSession | null> {
     const cookieStore = await cookies();
-    return cookieStore.get('admin_session')?.value === 'true';
+    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!token) return null;
+    return verifySessionFromToken(token);
 }
 
-export async function requireAdminSession(): Promise<void> {
-    const authenticated = await isAdminAuthenticated();
-    if (!authenticated) {
+export async function isAdminAuthenticated(): Promise<boolean> {
+    const session = await getCurrentAdminSession();
+    return session !== null;
+}
+
+export async function requireAdminSession(): Promise<AuthSession> {
+    const session = await getCurrentAdminSession();
+    if (!session) {
         throw new Error('Accès refusé : session administrateur requise.');
     }
+    return session;
+}
+
+export async function requireAdminRole(): Promise<AuthSession> {
+    const session = await requireAdminSession();
+    if (session.role !== 'admin') {
+        throw new Error('Accès refusé : droits administrateur requis pour cette action.');
+    }
+    return session;
 }
 
 export async function loginAdmin(formData: FormData) {
-    const email = (formData.get('email') as string || '').trim().toLowerCase();
-    const password = (formData.get('password') as string || '').trim();
+    const email = String(formData.get('email') || '').trim().toLowerCase();
+    const password = String(formData.get('password') || '');
 
-    // Check credentials (accepts admin@faitmain.com, admin@kaitmain.com, admin@saveurlegere.ch, or admin)
-    const validEmails = [
-        'admin@faitmain.com',
-        'admin@kaitmain.com',
-        'admin@saveurlegere.ch',
-        'admin@saveur.ch',
-        'admin'
-    ];
+    if (!email || !password) {
+        return { error: 'Veuillez renseigner votre adresse e-mail et votre mot de passe.' };
+    }
 
-    if (
-        (validEmails.includes(email) || email.startsWith('admin')) &&
-        (password === 'admin123' || password === 'admin')
-    ) {
+    try {
+        const result = await authenticateUser(email, password);
+        if ('error' in result) {
+            return { error: result.error };
+        }
+
         const cookieStore = await cookies();
-        cookieStore.set('admin_session', 'true', {
+        cookieStore.set(SESSION_COOKIE_NAME, result.token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
-            maxAge: 60 * 60 * 24 * 7, // 1 week
+            maxAge: SESSION_DURATION_SECONDS,
             path: '/',
         });
+
         return { success: true };
-    } else {
-        return { error: 'Identifiants invalides. Utilisez admin@faitmain.com et admin123.' };
+    } catch (error) {
+        console.error('[auth] Login error:', error);
+        return { error: 'Impossible de vérifier vos identifiants pour le moment.' };
     }
 }
 
 export async function logoutAdmin(): Promise<void> {
     const cookieStore = await cookies();
-    cookieStore.delete('admin_session');
+    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (token) {
+        await revokeSessionByToken(token);
+    }
+    cookieStore.delete(SESSION_COOKIE_NAME);
+    redirect('/login');
 }

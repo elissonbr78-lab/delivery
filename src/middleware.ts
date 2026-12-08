@@ -1,24 +1,26 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { SESSION_COOKIE_NAME, verifySignedSessionToken } from '@/lib/session-token';
 
-export function middleware(request: NextRequest) {
-    const session = request.cookies.get('admin_session');
+export async function middleware(request: NextRequest) {
+    const rawToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const validPayload = await verifySignedSessionToken(rawToken);
+    const isAuthenticated = validPayload !== null;
+    const { pathname } = request.nextUrl;
 
-    // If already logged in and visiting login, go directly to /admin
-    if ((request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/admin/login') && session) {
+    // If already validly logged in and visiting login, go directly to /admin
+    if ((pathname === '/login' || pathname === '/admin/login') && isAuthenticated) {
         return NextResponse.redirect(new URL('/admin', request.url));
     }
 
-    // Check if we are on a protected admin route
-    if (request.nextUrl.pathname.startsWith('/admin')) {
-        // allow access to login page
-        if (request.nextUrl.pathname === '/admin/login') {
-            return NextResponse.next();
-        }
-
-        // check for session cookie
-        if (!session) {
-            return NextResponse.redirect(new URL('/login', request.url));
+    // Protect all /admin routes except /admin/login
+    if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
+        if (!isAuthenticated) {
+            const response = NextResponse.redirect(new URL('/login', request.url));
+            if (rawToken) {
+                response.cookies.delete(SESSION_COOKIE_NAME);
+            }
+            return response;
         }
     }
 

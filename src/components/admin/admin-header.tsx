@@ -16,9 +16,11 @@ import {
     ExternalLink,
     ChefHat,
     Banknote,
-    Package
+    Package,
+    Users
 } from 'lucide-react';
 import { logoutAdmin } from '@/app/admin/auth';
+import type { UserRole } from '@/types';
 
 const NAV_ITEMS = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -28,10 +30,25 @@ const NAV_ITEMS = [
     { href: '/admin/stock', label: 'Gestion des Stocks', icon: Package },
     { href: '/admin/products', label: 'Conserves & Produits', icon: Sparkles },
     { href: '/admin/categories', label: 'Catégories', icon: Tags },
+    { href: '/admin/users', label: 'Utilisateurs', icon: Users },
     { href: '/admin/settings', label: 'Paramètres', icon: Settings },
 ];
 
-export function AdminNav() {
+const ROLE_LABELS: Record<UserRole, string> = {
+    admin: 'Administrateur',
+    manager: 'Gérant',
+    staff: 'Équipe',
+};
+
+interface AdminNavProps {
+    currentUser?: {
+        name: string;
+        email: string;
+        role: UserRole;
+    } | null;
+}
+
+export function AdminNav({ currentUser }: AdminNavProps) {
     const pathname = usePathname();
     const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -111,7 +128,20 @@ export function AdminNav() {
                         </Link>
                     </nav>
 
-                    <div className="pt-4 border-t border-[#E8E1D5] mt-6">
+                    <div className="pt-4 border-t border-[#E8E1D5] mt-6 space-y-3">
+                        {currentUser && (
+                            <div className="px-3.5 py-2.5 rounded-xl bg-white border border-[#E8E1D5]">
+                                <p className="text-xs font-bold text-[#221E1B] truncate">
+                                    {currentUser.name}
+                                </p>
+                                <p className="text-[11px] text-[#6F665E] truncate">
+                                    {currentUser.email}
+                                </p>
+                                <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#4A5D28]/10 text-[#4A5D28]">
+                                    {ROLE_LABELS[currentUser.role] || currentUser.role}
+                                </span>
+                            </div>
+                        )}
                         <form action={logoutAdmin}>
                             <button
                                 type="submit"
@@ -174,7 +204,20 @@ export function AdminNav() {
                     </div>
                 </nav>
 
-                <div className="p-4 border-t border-[#E8E1D5]">
+                <div className="p-4 border-t border-[#E8E1D5] space-y-3">
+                    {currentUser && (
+                        <div className="px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#E8E1D5]">
+                            <p className="text-xs font-bold text-[#221E1B] truncate">
+                                {currentUser.name}
+                            </p>
+                            <p className="text-[11px] text-[#6F665E] truncate">
+                                {currentUser.email}
+                            </p>
+                            <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#4A5D28]/10 text-[#4A5D28]">
+                                {ROLE_LABELS[currentUser.role] || currentUser.role}
+                            </span>
+                        </div>
+                    )}
                     <form action={logoutAdmin}>
                         <button
                             type="submit"
